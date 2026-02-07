@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo de Memorização - Engenharia de Software</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { margin-bottom: 20px; }
+
+        .game-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 1200px;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .column {
+            background-color: #fff;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            width: 30%;
+            min-height: 400px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .column-header {
+            font-weight: bold;
+            text-align: center;
+            background-color: #008080; /* Cor teal da imagem */
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .item-pool {
+            width: 100%;
+            max-width: 1200px;
+            border: 2px dashed #999;
+            padding: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            background-color: #e9e9e9;
+        }
+
+        .draggable {
+            background-color: #008080;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: grab;
+            user-select: none;
+            position: relative;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .draggable:active {
+            cursor: grabbing;
+        }
+
+        /* Estilos de Validação */
+        .status-icon {
+            margin-left: 10px;
+            font-weight: bold;
+            display: none; /* Escondido por padrão */
+        }
+        
+        .correct { border: 2px solid green; }
+        .correct .status-icon { display: inline; color: #00ff00; content: "✔"; }
+        .correct::after { content: " ✔"; color: #fff; font-weight: bold; float: right;}
+
+        .incorrect { border: 2px solid red; }
+        .incorrect::after { content: " ✘"; color: #ffcccc; font-weight: bold; float: right;}
+
+        button {
+            margin-top: 20px;
+            padding: 15px 30px;
+            font-size: 16px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover { background-color: #555; }
+    </style>
+</head>
+<body>
+
+    <h1>Organize os Componentes nas Etapas Corretas</h1>
+
+    <div class="game-container">
+        <div class="column" id="col-1" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="column-header">Etapas 1 e 2<br>(Concepção e Elaboração)</div>
+        </div>
+
+        <div class="column" id="col-2" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="column-header">Etapas 3<br>(Construção)</div>
+        </div>
+
+        <div class="column" id="col-3" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="column-header">Etapas 4<br>(Transição)</div>
+        </div>
+    </div>
+
+    <h3>Banco de Itens (Arraste daqui)</h3>
+    <div class="item-pool" id="pool" ondrop="drop(event)" ondragover="allowDrop(event)">
+        </div>
+
+    <button onclick="checkAnswers()">Submit</button>
+    <button onclick="resetGame()" style="background-color: #777;">Reiniciar</button>
+
+    <script>
+        // Definição dos itens e suas colunas corretas (baseado na imagem)
+        // IDs das colunas: col-1, col-2, col-3
+        const correctAnswers = {
+            "Casos de uso": ["col-1"],
+            "Sequência": ["col-1", "col-2", "col-3"],
+            "Colaboração": ["col-1", "col-2", "col-3"],
+            "Atividades": ["col-1", "col-2"],
+            "Máquinas de estado": ["col-1", "col-2"],
+            "Classes": ["col-2"],
+            "Instalação": ["col-2"],
+            "Transição": ["col-3"],
+            "Componentes": ["col-3"]
+        };
+
+        // Lista de todos os itens para gerar (quantidade baseada na imagem)
+        const itemsToGenerate = [
+            "Casos de uso", 
+            "Sequência", "Sequência", "Sequência",
+            "Colaboração", "Colaboração", "Colaboração",
+            "Atividades", "Atividades",
+            "Máquinas de estado", "Máquinas de estado",
+            "Classes", 
+            "Instalação",
+            "Transição",
+            "Componentes"
+        ];
+
+        const pool = document.getElementById('pool');
+
+        function initGame() {
+            pool.innerHTML = '';
+            document.querySelectorAll('.column .draggable').forEach(e => e.remove());
+            
+            // Embaralhar
+            const shuffled = itemsToGenerate.sort(() => 0.5 - Math.random());
+
+            shuffled.forEach((text, index) => {
+                const div = document.createElement('div');
+                div.className = 'draggable';
+                div.draggable = true;
+                div.id = 'item-' + index;
+                div.textContent = text;
+                div.ondragstart = drag;
+                pool.appendChild(div);
+            });
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+            // Remove estilos de validação ao mover
+            ev.target.classList.remove("correct", "incorrect");
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            var data = ev.dataTransfer.getData("text");
+            var draggedElement = document.getElementById(data);
+            
+            // Garante que o alvo é a coluna ou o pool, não outro item
+            let target = ev.target;
+            if (target.classList.contains('draggable')) {
+                target = target.parentNode;
+            }
+            
+            if (target.classList.contains('column') || target.classList.contains('item-pool')) {
+                target.appendChild(draggedElement);
+            }
+        }
+
+        function checkAnswers() {
+            const items = document.querySelectorAll('.draggable');
+            
+            items.forEach(item => {
+                const parentId = item.parentElement.id;
+                const text = item.childNodes[0].nodeValue; // Pega apenas o texto, ignora ícones
+                
+                // Remove validações anteriores
+                item.classList.remove('correct', 'incorrect');
+
+                if (parentId === 'pool') return; // Não valida itens que ainda estão no banco
+
+                const allowedColumns = correctAnswers[text];
+
+                if (allowedColumns && allowedColumns.includes(parentId)) {
+                    item.classList.add('correct');
+                } else {
+                    item.classList.add('incorrect');
+                }
+            });
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // Inicia o jogo ao carregar
+        window.onload = initGame;
+    </script>
+</body>
+</html>
